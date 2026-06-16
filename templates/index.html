@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Track and share the latest Google Cloud BigQuery release notes and updates. Generate custom tweets and keep up with BigQuery developments.">
+  <title>BigQuery Release Radar</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Core Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="glow-bg glow-bg-1" aria-hidden="true"></div>
+  <div class="glow-bg glow-bg-2" aria-hidden="true"></div>
+  
+  <div class="app-container">
+    <!-- Header Section -->
+    <header class="app-header">
+      <div class="logo-area">
+        <svg class="bq-logo" viewBox="0 0 24 24" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Stylized database/BigQuery icon -->
+          <path d="M12 2C6.48 2 2 4.69 2 8v8c0 3.31 4.48 6 10 6s10-2.69 10-6V8c0-3.31-4.48-6-10-6z" fill="url(#bq-grad)" />
+          <ellipse cx="12" cy="8" rx="10" ry="6" fill="#3B82F6" fill-opacity="0.4" stroke="#60A5FA" stroke-width="1.5" />
+          <ellipse cx="12" cy="13" rx="10" ry="3" stroke="#93C5FD" stroke-width="1.2" stroke-dasharray="2 2" />
+          <ellipse cx="12" cy="17" rx="10" ry="3" stroke="#93C5FD" stroke-width="1.2" />
+          <path d="M12 11v6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+          <circle cx="12" cy="11" r="2" fill="#FBBF24" />
+          <defs>
+            <linearGradient id="bq-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1E3A8A" />
+              <stop offset="1" stop-color="#0F172A" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="header-titles">
+          <h1 class="main-title" id="app-title">BigQuery Release Radar</h1>
+          <p class="subtitle">Real-time tracker and composer for Google BigQuery updates</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <span class="last-fetched-badge" id="last-fetched-time">Loading...</span>
+        <button id="refresh-btn" class="btn btn-primary btn-icon-text" aria-label="Refresh release notes">
+          <svg class="icon spinner-icon" id="refresh-spinner" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </svg>
+          <span class="btn-text">Refresh Feed</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats & Filters bar -->
+    <section class="control-center glass-card" aria-label="Dashboard Stats and Filters">
+      <div class="stats-grid">
+        <div class="stat-box" id="stat-all">
+          <span class="stat-count">0</span>
+          <span class="stat-label">Total Updates</span>
+        </div>
+        <div class="stat-box Feature" id="stat-features">
+          <span class="stat-count">0</span>
+          <span class="stat-label">Features</span>
+        </div>
+        <div class="stat-box Issue" id="stat-issues">
+          <span class="stat-count">0</span>
+          <span class="stat-label">Issues</span>
+        </div>
+        <div class="stat-box Deprecation" id="stat-deprecations">
+          <span class="stat-count">0</span>
+          <span class="stat-label">Deprecations</span>
+        </div>
+      </div>
+
+      <div class="filter-controls-row">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="search-input" placeholder="Search release notes (e.g. Gemini, SQL, JSON)..." aria-label="Search release notes">
+          <button id="clear-search-btn" class="clear-btn" aria-label="Clear search" hidden>&times;</button>
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Filter updates by type">
+          <button class="pill active" data-filter="all">All</button>
+          <button class="pill" data-filter="Feature">Features</button>
+          <button class="pill" data-filter="Issue">Issues</button>
+          <button class="pill" data-filter="Deprecation">Deprecations</button>
+          <button class="pill" data-filter="Change">Changes</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <main class="main-content">
+      <!-- Left side: Timeline feed -->
+      <section class="timeline-container" aria-label="Release Notes Feed">
+        <!-- Loading overlay -->
+        <div class="loading-state" id="feed-loading">
+          <div class="spinner-large"></div>
+          <p>Fetching BigQuery release notes...</p>
+        </div>
+
+        <!-- Empty / No results state -->
+        <div class="empty-state" id="feed-empty" hidden>
+          <svg class="empty-icon" viewBox="0 0 24 24" width="64" height="64" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <h3>No matching updates found</h3>
+          <p>Try refining your search text or selection filters.</p>
+          <button id="reset-filters-btn" class="btn btn-secondary">Reset Filters</button>
+        </div>
+
+        <!-- Dynamic Feed List -->
+        <div id="release-feed" class="release-feed"></div>
+      </section>
+
+      <!-- Right side: Composer Panel (Sticky on Desktop) -->
+      <section class="composer-container" aria-label="Tweet Composer Panel">
+        <div class="composer-sticky-wrapper">
+          <div class="composer-card glass-card" id="composer-card">
+            <div class="composer-header">
+              <div class="composer-title-group">
+                <svg class="composer-logo" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+                <h2 class="composer-title">Share to X</h2>
+              </div>
+              <span id="char-counter" class="char-counter">0 / 280</span>
+            </div>
+
+            <!-- Empty composer state -->
+            <div class="composer-empty-state" id="composer-empty">
+              <svg class="composer-empty-icon" viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <h3>Tweet Generator</h3>
+              <p>Select any specific update card from the feed to automatically generate and compose a tweet.</p>
+            </div>
+
+            <!-- Active composer state -->
+            <div class="composer-active" id="composer-active" hidden>
+              <div class="selected-details">
+                <div class="selected-meta">
+                  <span class="selected-date" id="comp-date">June 15, 2026</span>
+                  <span class="badge selected-badge" id="comp-badge">Feature</span>
+                </div>
+                <div class="selected-snippet" id="comp-snippet">
+                  Use Gemini Cloud Assist to analyze your SQL queries and...
+                </div>
+              </div>
+
+              <div class="tweet-editor-group">
+                <label for="tweet-text" class="sr-only">Tweet content</label>
+                <textarea id="tweet-text" rows="8" placeholder="Draft your tweet here..."></textarea>
+                <div class="warning-banner" id="char-warning" hidden>
+                  <svg class="warning-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                  </svg>
+                  <span>Exceeds standard 280 character limit (may require X Premium)</span>
+                </div>
+              </div>
+
+              <div class="composer-buttons">
+                <button id="copy-tweet-btn" class="btn btn-secondary btn-icon-text" aria-label="Copy tweet text to clipboard">
+                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Copy Text</span>
+                </button>
+                <a id="tweet-intent-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-icon-text btn-tweet">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  </svg>
+                  <span>Tweet on X</span>
+                </a>
+              </div>
+              
+              <div class="composer-footer">
+                <a id="original-link" href="#" target="_blank" rel="noopener" class="source-link-action">
+                  View official release docs
+                  <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Dialog Composer -->
+  <dialog id="mobile-composer-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-content glass-card">
+      <div class="dialog-header">
+        <h2 id="dialog-title" class="composer-title">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align: middle; margin-right: 8px;">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          Share Update
+        </h2>
+        <button id="close-dialog-btn" class="close-dialog-btn" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <div class="selected-details">
+          <div class="selected-meta">
+            <span class="selected-date" id="dialog-comp-date">June 15, 2026</span>
+            <span class="badge selected-badge" id="dialog-comp-badge">Feature</span>
+          </div>
+          <div class="selected-snippet" id="dialog-comp-snippet">
+            Use Gemini Cloud Assist to analyze your SQL queries...
+          </div>
+        </div>
+
+        <div class="tweet-editor-group">
+          <label for="dialog-tweet-text" class="sr-only">Tweet content</label>
+          <textarea id="dialog-tweet-text" rows="6" placeholder="Draft your tweet here..."></textarea>
+          <div class="dialog-meta-row">
+            <span id="dialog-char-counter" class="char-counter">0 / 280</span>
+          </div>
+          <div class="warning-banner" id="dialog-char-warning" hidden>
+            <span>Exceeds standard 280 character limit</span>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button id="dialog-copy-btn" class="btn btn-secondary">Copy Text</button>
+        <a id="dialog-tweet-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-tweet">Tweet on X</a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="toast" role="alert" aria-live="polite" hidden>Copied to clipboard!</div>
+
+  <!-- Core JavaScript -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
